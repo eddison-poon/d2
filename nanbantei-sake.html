@@ -36,6 +36,17 @@ header.top p{margin:4px 0 0;color:var(--muted);font-size:14px}
 .slider.score{border-color:#d9bfae;background:#fdf6f0}
 @media (min-width:760px){.slider.score{grid-column:1 / -1}}
 input[type=range]{width:100%;margin:6px 0 2px;height:32px;accent-color:var(--accent);cursor:pointer}
+/* PDF trait colours */
+.t-sweet{--tc:#b63f70;--tbg:#fbf3f6;--tv:#b63f70}
+.t-body{--tc:#996820;--tbg:#f9f6f2;--tv:#996820}
+.t-taste{--tc:#18756c;--tbg:#f1f7f6;--tv:#18756c}
+.t-aroma{--tc:#7151a4;--tbg:#f6f5fa;--tv:#7151a4}
+.t-fizz{--tc:#919191;--tbg:#f6f6f6;--tv:#878787}
+.slider[class*="t-"]{background:var(--tbg);border-color:color-mix(in srgb, var(--tc) 22%, #fff)}
+.slider[class*="t-"] .name{color:var(--tc)}
+.slider[class*="t-"] output{color:var(--tv)}
+.slider[class*="t-"] .ends span:first-child,.slider[class*="t-"] .ends span:last-child{color:var(--tc)}
+.slider[class*="t-"] input[type=range]{accent-color:var(--tc)}
 .actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
 button{font:inherit;cursor:pointer;border-radius:999px;padding:11px 26px;border:1.5px solid var(--accent)}
 button.primary{background:var(--accent);color:var(--accent-ink);font-weight:700;font-size:17px;letter-spacing:.03em}
@@ -54,8 +65,8 @@ button:focus-visible,input:focus-visible{outline:3px solid #e2a7ad;outline-offse
 .sake .photo{display:flex;align-items:center;justify-content:center;background:#fff;border-radius:10px;min-height:150px}
 .sake .photo img{max-height:190px;max-width:100%;width:auto;height:auto;display:block}
 .rank{position:absolute;top:-9px;left:-6px;background:var(--ink);color:#fff;font-size:12px;border-radius:999px;padding:2px 9px}
-.sake h3{margin:0;font-size:18px;line-height:1.3}
-.sake .en{margin:1px 0 8px;color:var(--muted);font-size:13.5px}
+.sake h3{margin:0;font-size:18px;line-height:1.3;color:#7e263c}
+.sake .en{margin:1px 0 8px;color:#656970;font-size:13.5px}
 .match{display:flex;align-items:center;gap:8px;margin:0 0 8px}
 .match .pct{font-weight:800;font-size:20px;color:var(--accent);font-variant-numeric:tabular-nums}
 .match .lbl{font-size:13px;color:var(--muted)}
@@ -65,7 +76,10 @@ button:focus-visible,input:focus-visible{outline:3px solid #e2a7ad;outline-offse
 @media (max-width:560px){.traits{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .trait{background:var(--chip);border-radius:9px;padding:5px 7px;font-size:12.5px;min-width:0}
 .trait b{display:block;font-size:12px}
-.trait .v{font-weight:700;font-variant-numeric:tabular-nums}
+.trait .v{font-weight:800;font-variant-numeric:tabular-nums}
+.trait[class*="t-"]{background:var(--tbg)}
+.trait[class*="t-"] b{color:var(--tc)}
+.trait[class*="t-"] .v{color:var(--tv);font-weight:800}
 .trait .d{color:var(--muted);font-size:11.5px}
 .trait .d.off{color:var(--accent)}
 .notes{margin:0;display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:14px}
@@ -150,7 +164,7 @@ function matchScore(target, r){
 const slidersEl = document.getElementById("sliders");
 function addSlider(t, isScore){
   const div = document.createElement("div");
-  div.className = "slider" + (isScore ? " score" : "");
+  div.className = "slider" + (isScore ? " score" : " t-"+t.key);
   div.innerHTML =
     '<div class="head"><label class="name" for="s_'+t.key+'">'+t.name+
     (isScore ? ' <small>最低吻合分數</small>' : '')+'</label>'+
@@ -199,7 +213,7 @@ function render(){
       const s = x.s;
       const traits = TRAITS.map((t,k)=>{
         const d = Math.abs(c.t[k]-s.r[k]);
-        return '<div class="trait"><b>'+t.name+'</b><span class="v">'+s.r[k]+'/5</span> '+
+        return '<div class="trait t-'+t.key+'"><b>'+t.name+'</b><span class="v">'+s.r[k]+'/5</span> '+
           '<span class="d'+(d?' off':'')+'">'+(d? '差 '+d : '一樣')+'</span></div>';
       }).join("");
       return '<article class="sake" data-id="'+s.id+'" data-score="'+x.m+'">'+
