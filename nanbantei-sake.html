@@ -90,6 +90,23 @@ button:focus-visible,input:focus-visible{outline:3px solid #e2a7ad;outline-offse
 .nomatch strong{display:block;font-size:17px;margin-bottom:4px}
 .placeholder{color:var(--muted);text-align:center;padding:18px;border:1px dashed var(--line);border-radius:14px}
 
+/* ---- mobile only: sticky filter dock that collapses after Search ---- */
+.dock-bar{display:none}
+@media (max-width:759px){
+  .filter-dock{position:sticky;top:0;z-index:30;margin:0 -16px;padding:6px 16px;background:var(--bg);box-shadow:0 6px 12px -8px rgba(60,40,20,.35)}
+  .filter-dock .panel{max-height:calc(100vh - 12px);max-height:calc(100dvh - 12px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+  .filter-dock.collapsed .panel{display:none}
+  .filter-dock.collapsed .dock-bar{display:flex}
+  .dock-bar{align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 6px 6px 14px;box-shadow:0 2px 10px rgba(60,40,20,.06)}
+  .dock-bar .dock-text{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.3}
+  .dock-bar .dock-title{font-weight:700;font-size:15px}
+  .dock-bar .dock-sub{color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dock-toggle{flex:none;width:44px;height:44px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--accent);border-color:var(--accent);color:#fff;touch-action:manipulation}
+  .dock-toggle svg{width:22px;height:22px;display:block;transition:transform .18s ease}
+  .dock-toggle[aria-expanded="true"] svg{transform:rotate(180deg)}
+  #results{scroll-margin-top:76px}
+}
+
 .limited{margin-top:28px;background:#fff;border:1px solid var(--line);border-left:5px solid var(--ink);border-radius:12px;padding:14px 16px}
 .limited h2{margin:0;font-size:17px}
 .limited .en{color:var(--muted);font-size:13px;margin:0 0 6px}
@@ -107,7 +124,14 @@ footer{margin-top:26px;color:var(--muted);font-size:12.5px;text-align:center}
     <p>Nanbantei Sake Selection · 拉動 6 條選項，再按 Search，搵出最啱你口味嘅清酒。</p>
   </header>
 
-  <section class="panel" aria-labelledby="panelTitle">
+  <div class="filter-dock" id="filterDock">
+  <div class="dock-bar" id="dockBar">
+    <div class="dock-text"><span class="dock-title" id="dockTitle">搜尋條件</span><span class="dock-sub" id="dockSub"></span></div>
+    <button type="button" class="dock-toggle" id="dockToggle" aria-expanded="true" aria-controls="filterPanel" aria-label="展開搜尋選項" title="展開搜尋選項">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+  <section class="panel" id="filterPanel" aria-labelledby="panelTitle">
     <h2 id="panelTitle">揀你想要嘅口味</h2>
     <p class="hint">五條特性跟返酒單上面店主嘅評分（1–5；氣泡可以係 0）。第六條「分數」係最低吻合分數。</p>
     <form id="form" novalidate>
@@ -119,6 +143,7 @@ footer{margin-top:26px;color:var(--muted);font-size:12.5px;text-align:center}
       </div>
     </form>
   </section>
+  </div>
 
   <section id="results" aria-live="polite">
     <div class="placeholder" id="placeholder">拉好 6 條選項之後，按「Search 搜尋」，結果會喺呢度逐枝顯示。</div>
@@ -231,13 +256,55 @@ function render(){
   box.innerHTML = html;
 }
 
-document.getElementById("form").addEventListener("submit", e=>{ e.preventDefault(); render(); });
+// ---- mobile only: sticky filter dock ----
+const mobileMQ = window.matchMedia("(max-width: 759px)");
+const dock = document.getElementById("filterDock");
+const dockToggle = document.getElementById("dockToggle");
+function isMobile(){ return mobileMQ.matches; }
+function setDock(collapsed){
+  dock.classList.toggle("collapsed", collapsed && isMobile());
+  const isCollapsed = dock.classList.contains("collapsed");
+  dockToggle.setAttribute("aria-expanded", isCollapsed ? "false" : "true");
+  dockToggle.setAttribute("aria-label", isCollapsed ? "展開搜尋選項" : "收起搜尋選項");
+  dockToggle.title = dockToggle.getAttribute("aria-label");
+  const c = lastCriteria || criteria();
+  const n = document.querySelectorAll("article.sake").length;
+  document.getElementById("dockTitle").textContent = searched ? "搜尋結果（"+n+" 枝）· 撳 ▼ 改條件" : "搜尋條件";
+  document.getElementById("dockSub").textContent = TRAITS.map((t,k)=>t.name+" "+c.t[k]).join(" · ") + " · 分數 ≥ "+c.min;
+}
+function scrollResultsBelowDock(){
+  if (!isMobile() || !searched) return;
+  const res = document.getElementById("results");
+  const dockH = dock.getBoundingClientRect().height;
+  const top = res.getBoundingClientRect().top + window.scrollY - dockH - 4;
+  window.scrollTo({top: Math.max(0, top), behavior: "auto"});
+}
+dockToggle.addEventListener("click", ()=>{
+  const collapsed = dock.classList.contains("collapsed");
+  setDock(!collapsed);
+  if (collapsed) {
+    const top = dock.getBoundingClientRect().top + window.scrollY;
+    if (window.scrollY > top) window.scrollTo({top: Math.max(0, top), behavior: "auto"});
+  }
+});
+mobileMQ.addEventListener("change", ()=>{ if (!isMobile()) setDock(false); });
+
+document.getElementById("form").addEventListener("submit", e=>{
+  e.preventDefault();
+  render();
+  if (isMobile()){
+    setDock(true);
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    scrollResultsBelowDock();
+  }
+});
 document.getElementById("resetBtn").addEventListener("click", ()=>{
   [...TRAITS, SCORE].forEach(t=>{ inputs[t.key].value = t.def; });
   refreshOutputs();
   searched = false; lastCriteria = null;
   document.getElementById("stale").hidden = true;
   document.getElementById("results").innerHTML = '<div class="placeholder" id="placeholder">拉好 6 條選項之後，按「Search 搜尋」，結果會喺呢度逐枝顯示。</div>';
+  setDock(false);
 });
 
 // 方便測試／分享：可用網址參數預設選項，例如 ?sweet=3&body=3&taste=4&aroma=3&fizz=0&score=100&search=1
@@ -251,6 +318,7 @@ document.getElementById("resetBtn").addEventListener("click", ()=>{
   });
   refreshOutputs();
   if (q.get("search")==="1") render();
+  setDock(isMobile() && searched);
 })();
 </script>
 </body>
