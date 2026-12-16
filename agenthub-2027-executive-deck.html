@@ -30,8 +30,11 @@ p{margin:0}.diagram{flex:1;display:flex;flex-direction:column;justify-content:ce
 .arrow{align-self:center;text-align:center;font-size:2.1cqw;color:var(--teal);font-weight:600}
 .runner{display:grid;grid-template-columns:1fr auto;align-items:center;padding:1.1cqw 1.5cqw;background:var(--navy);color:white;border-radius:9px;gap:1cqw}
 .runner strong{font-size:1.6cqw}.runner span{font-size:1.23cqw;color:#d8edf2}
-.outcome{display:flex;align-items:center;gap:1.5cqw;border-top:1px solid var(--line);padding-top:1.15cqw}
-.outcome b{font-size:1.7cqw;color:var(--teal)}.outcome span{font-size:1.3cqw;color:var(--muted)}.outcome .spacer{flex:1}
+.outcome{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.2cqw;border-top:1px solid var(--line);padding-top:1.15cqw}
+.benefit{display:flex;align-items:center;gap:1.1cqw;background:var(--teal-light);border:1px solid #c2e3dc;padding:.8cqw 1.25cqw;border-radius:9px;min-width:0}
+.benefit-icon{font-size:2.1cqw;color:var(--teal);line-height:1;flex:0 0 2.6cqw;text-align:center;font-weight:600}
+.benefit b{display:block;font-size:1.65cqw;line-height:1.2;color:var(--teal)}
+.benefit p{font-size:1.18cqw;line-height:1.3;color:var(--muted);margin:.25cqw 0 0}
 .small{font-size:1.1cqw;color:var(--muted)}
 .foundation{background:var(--navy);color:white;border-radius:9px;padding:1.2cqw 1.5cqw;display:flex;align-items:center;justify-content:space-between;gap:1.5cqw}
 .foundation strong{font-size:1.65cqw}.foundation span{font-size:1.3cqw;color:#cde5e9}
@@ -76,9 +79,9 @@ p{margin:0}.diagram{flex:1;display:flex;flex-direction:column;justify-content:ce
 <div class="arrow" aria-hidden="true">→</div>
 <div class="card"><div class="icon" aria-hidden="true">↻</div><h2>Healer</h2><p>If a test fails, investigate and repair confirmed script issues.</p></div>
 </div>
-<div class="runner"><strong>Playwright Test Runner</strong><span>Execute · Verify · Report · Re-run</span></div>
+<div class="runner"><strong>Playwright Test Agent</strong><span>Execute · Verify · Report · Re-run</span></div>
 </div>
-<div class="outcome"><b>↓ Manual scripting &amp; maintenance</b><span class="spacer"></span><b>↑ Reusable automation</b></div>
+<div class="outcome"><div class="benefit"><span class="benefit-icon" aria-hidden="true">◷</span><div><b>Less Human Effort</b><p>AI-assisted test creation and maintenance</p></div></div><div class="benefit"><span class="benefit-icon" aria-hidden="true">▤</span><div><b>More Automation</b><p>Reusable and scalable test coverage</p></div></div></div>
 <div class="footer"><span>Demonstrated on a simple E2E scenario and a controlled locator failure; interactive SSO required.</span><span>1 / 3</span></div>
 </section>
 <section id="slide2" class="slide" role="tabpanel" aria-labelledby="tab2" hidden>
@@ -95,7 +98,7 @@ p{margin:0}.diagram{flex:1;display:flex;flex-direction:column;justify-content:ce
 </div>
 <div class="runner"><strong>Unified execution &amp; evidence</strong><span>HTML / JUnit · Failure classification · Defect handoff</span></div>
 </div>
-<div class="outcome"><b>↓ Repeated setup &amp; manual checks</b><span class="spacer"></span><b>↑ Repeatable test coverage</b></div>
+<div class="outcome"><div class="benefit"><span class="benefit-icon" aria-hidden="true">◷</span><div><b>Less Repeated Work</b><p>Shared setup and reusable test scripts</p></div></div><div class="benefit"><span class="benefit-icon" aria-hidden="true">▤</span><div><b>More Test Coverage</b><p>Repeatable checks across four testing areas</p></div></div></div>
 <div class="footer"><span>API, complex E2E, regression and health check are planned extensions, not completed capabilities.</span><span>2 / 3</span></div>
 </section>
 <section id="slide3" class="slide" role="tabpanel" aria-labelledby="tab3" hidden>
