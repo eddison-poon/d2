@@ -1,0 +1,40 @@
+name: Football odds API PoC
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'football-odds/**'
+      - '.github/workflows/football-odds-poc.yml'
+  workflow_dispatch:
+    inputs:
+      live:
+        description: 'Run an authenticated, private live connectivity test (requires configured secret)'
+        type: boolean
+        default: false
+  schedule:
+    - cron: '17 */6 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: football-odds-poc
+  cancel-in-progress: false
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Run offline contract tests
+        run: node --test football-odds/refresh.test.mjs
+      - name: Verify mock refresh writes a new snapshot
+        run: node football-odds/refresh.mjs --demo --output "$RUNNER_TEMP/football-odds-demo.json"
+      - name: Verify live connectivity privately
+        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.live) || (github.event_name == 'schedule' && vars.FOOTBALL_ODDS_LIVE_ENABLED == 'true') }}
+        env:
+          TIPSME_API_KEY: ${{ secrets.TIPSME_API_KEY }}
+        run: |
+          node football-odds/refresh.mjs --live --output "$RUNNER_TEMP/football-odds-live.json"
+          rm -f "$RUNNER_TEMP/football-odds-live.json"

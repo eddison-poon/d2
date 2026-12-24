@@ -1,0 +1,16 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { chooseFixtures, normalize, collect } from './refresh.mjs';
+const now=Date.parse('2026-12-24T12:00:00Z');
+const f=(id,time='2026-12-24T13:00:00Z')=>({id,kickoffUtc:time,status:'scheduled',isHkjc:true,home:{nameOriginal:'示範主隊'},away:{nameOriginal:'示範客隊'},competition:{nameOriginal:'示範聯賽'}});
+const list=data=>({data,meta:{totalPages:1}});
+const row=(home='1.50',draw='3.80',away='5.20',recordedUtc='2026-12-24T11:59:00Z')=>({home,draw,away,recordedUtc});
+const board=(id,rows=[row()])=>({data:{matchId:id,bookmakerId:1,matchResult:rows}});
+test('select chronological scheduled HKJC fixtures, cap three',()=>assert.deepEqual(chooseFixtures(list([f(3,'2026-12-24T17:00:00Z'),f(2),f(4,'2026-12-24T20:00:00Z'),f(1,'2026-12-24T12:30:00Z'),{...f(5),isHkjc:false},{...f(6),status:'live'}]),now).map(x=>x.id),[1,2,3]));
+test('select latest full-time HAD snapshot, not previous price',()=>assert.deepEqual(normalize(f(1),board(1,[row('1.51'),row('1.40','4','6','2026-12-24T11:00:00Z')]),now).had,[1.51,3.8,5.2]));
+test('latest quote missing/suspended: no previous quote fallback',()=>assert.equal(normalize(f(1),board(1,[row(null),row('1.40','4','6','2026-12-24T11:00:00Z')]),now),null));
+test('missing market vs malformed board are distinguished',()=>{assert.equal(normalize(f(1),board(1,[]),now),null);assert.throws(()=>normalize(f(1),board(2),now),/Unexpected/)});
+test('original Chinese team names required; no translation',()=>{assert.equal(normalize(f(1),board(1),now).homeTeam.name_ch,'示範主隊');assert.throws(()=>normalize({...f(1),home:{name:'English'}},board(1),now),/Chinese/)});
+test('invalid timestamp and partial fixture listing fail closed',()=>{assert.throws(()=>normalize(f(1),board(1,[row('1.5','4','5',null)]),now),/Undated/);assert.throws(()=>chooseFixtures({data:[f(1)],meta:{totalPages:2}},now),/Incomplete/)});
+test('injected API integration checks exact market and odds cutoffs',async()=>{const calls=[];const result=await collect({now,request:async path=>{calls.push(path);if(path.startsWith('/matches?'))return list([f(1),f(2),f(3)]);const id=Number(path.match(/matches\/(\d+)/)[1]);return board(id,[row(['','1.50','2.00','2.01'][id])]);}});assert.equal(calls.length,4);assert.ok(calls.slice(1).every(x=>x.includes('/odds/hkjc?markets=matchResult')));assert.equal(result.coverage.checked,3);assert.deepEqual(result.fixtures.map(x=>x.had[0]),[1.5,2]);});
+test('request failure does not produce an empty success snapshot',async()=>{await assert.rejects(collect({now,request:async()=>{throw Error('HTTP 429')}}),/429/)});
