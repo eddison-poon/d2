@@ -19,7 +19,15 @@
         2,
         3.35,
         3.8
-      ]
+      ],
+      "h2h": {
+        "status": "ok",
+        "total": 10,
+        "homeWins": 4,
+        "draws": 3,
+        "awayWins": 3,
+        "skipped": 0
+      }
     },
     {
       "id": "DEMO-02",
@@ -37,7 +45,15 @@
         5.4,
         4.1,
         1.5
-      ]
+      ],
+      "h2h": {
+        "status": "ok",
+        "total": 10,
+        "homeWins": 2,
+        "draws": 2,
+        "awayWins": 6,
+        "skipped": 0
+      }
     },
     {
       "id": "DEMO-04",
@@ -55,7 +71,15 @@
         1.68,
         3.5,
         4.6
-      ]
+      ],
+      "h2h": {
+        "status": "ok",
+        "total": 10,
+        "homeWins": 5,
+        "draws": 2,
+        "awayWins": 3,
+        "skipped": 0
+      }
     },
     {
       "id": "DEMO-03",
@@ -73,7 +97,15 @@
         1.28,
         5.3,
         8
-      ]
+      ],
+      "h2h": {
+        "status": "ok",
+        "total": 10,
+        "homeWins": 7,
+        "draws": 1,
+        "awayWins": 2,
+        "skipped": 0
+      }
     },
     {
       "id": "DEMO-05",
@@ -91,7 +123,15 @@
         3.95,
         3.45,
         1.82
-      ]
+      ],
+      "h2h": {
+        "status": "ok",
+        "total": 10,
+        "homeWins": 3,
+        "draws": 2,
+        "awayWins": 5,
+        "skipped": 0
+      }
     },
     {
       "id": "DEMO-01",
@@ -109,7 +149,15 @@
         1.42,
         4.45,
         6.1
-      ]
+      ],
+      "h2h": {
+        "status": "ok",
+        "total": 10,
+        "homeWins": 6,
+        "draws": 2,
+        "awayWins": 2,
+        "skipped": 0
+      }
     },
     {
       "id": "DEMO-07",
@@ -127,7 +175,15 @@
         2.01,
         3.3,
         3.42
-      ]
+      ],
+      "h2h": {
+        "status": "unavailable",
+        "total": 0,
+        "homeWins": 0,
+        "draws": 0,
+        "awayWins": 0,
+        "skipped": 0
+      }
     }
   ]
 }

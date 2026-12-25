@@ -33,6 +33,39 @@ export function normalize(f, payload, now) {
   return {id:String(f.id),kickoff:f.kickoffUtc,tournament:{name_ch:league},homeTeam:{name_ch:home},awayTeam:{name_ch:away},had,oddsUpdatedAt:latest.recordedUtc};
 }
 
+// The source does not guarantee complete all-time history. Count only verifiable
+// returned meetings, comparing each historical score in the current fixture's orientation.
+export function summarizeH2H(f, payload, now) {
+  const data=payload?.data;
+  if(!data||String(data.matchId)!==String(f.id)||!Array.isArray(data.meetings))throw Error('Unexpected H2H payload');
+  const clean=x=>typeof x==='string'?x.normalize('NFKC').trim():'';
+  const currentHome=clean(f.homeTeam?.name_ch),currentAway=clean(f.awayTeam?.name_ch);
+  if(!currentHome||!currentAway||currentHome===currentAway)throw Error('Missing or ambiguous current team names');
+  const seen=new Set();
+  let homeWins=0,draws=0,awayWins=0,skipped=0;
+  const hktDate=ms=>new Date(ms+8*3600000).toISOString().slice(0,10);
+  const kickoffDate=hktDate(Date.parse(f.kickoff)),today=hktDate(now);
+  for(const record of data.meetings){
+    const date=record?.date,home=clean(record?.homeTeam),away=clean(record?.awayTeam);
+    const same=home===currentHome&&away===currentAway,reverse=home===currentAway&&away===currentHome;
+    const score=typeof record?.score==='string'&&record.score.match(/^\s*(\d+)\s*[-–:]\s*(\d+)(?:\s*\(\s*\d+\s*[-–:]\s*\d+\s*\))?\s*$/u);
+    const validDate=typeof date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(date)&&Number.isFinite(Date.parse(date))&&new Date(Date.parse(date)).toISOString().slice(0,10)===date&&date<kickoffDate&&date<=today;
+    if(!validDate||(!same&&!reverse)||!score){skipped++;continue;}
+    const a=Number(score[1]),b=Number(score[2]);
+    if(!Number.isSafeInteger(a)||!Number.isSafeInteger(b)){skipped++;continue;}
+    // Historic source IDs can be the placeholder 0. Use a composite key too.
+    const key=[date,home,away,clean(record.competition)].join('|');
+    const id=/^\d+$/.test(String(record.matchId))&&Number(record.matchId)>0?'id:'+record.matchId:null;
+    if(seen.has(key)||(id&&seen.has(id))){skipped++;continue;}
+    seen.add(key);if(id)seen.add(id);
+    if(a===b)draws++;
+    else if((same&&a>b)||(reverse&&b>a))homeWins++;
+    else awayWins++;
+  }
+  const total=homeWins+draws+awayWins;
+  return {status:total?(skipped?'partial':'ok'):'unavailable',total,homeWins,draws,awayWins,skipped};
+}
+
 export async function collect({request,now=Date.now(),max=3}) {
   if(!Number.isInteger(max)||max<1||max>3)throw Error('PoC limited to 1–3 odds calls per run');
   const fixtures=chooseFixtures(await request('/matches?status=scheduled&locale=zh-HK&tz=480&pageSize=400'),now,max);
@@ -41,7 +74,20 @@ export async function collect({request,now=Date.now(),max=3}) {
     const row=normalize(f,await request('/matches/'+encodeURIComponent(f.id)+'/odds/hkjc?markets=matchResult&locale=zh-HK'),now);
     if(row)rows.push(row);else unavailable++;
   }
-  return {mode:'live-poc',source:'Tipsme / HKJC',generatedAt:new Date(now).toISOString(),coverage:{sampleLimit:max,checked:fixtures.length,available:rows.length,unavailable},fixtures:rows.filter(f=>Math.min(...f.had)<=2)};
+  const eligible=rows.filter(f=>Math.min(...f.had)<=2);
+  let h2hChecked=0,h2hAvailable=0,h2hStopped=false;
+  for(const row of eligible){
+    if(h2hStopped){row.h2h={status:'unavailable'};continue;}
+    try{
+      h2hChecked++;
+      row.h2h=summarizeH2H(row,await request('/matches/'+encodeURIComponent(row.id)+'/h2h?locale=zh-HK'),now);
+      if(row.h2h.total>0)h2hAvailable++;
+    }catch{
+      // An optional H2H failure must not erase valid odds or trigger further retries.
+      row.h2h={status:'unavailable'};h2hStopped=true;
+    }
+  }
+  return {mode:'live-poc',source:'Tipsme / HKJC',generatedAt:new Date(now).toISOString(),coverage:{sampleLimit:max,checked:fixtures.length,available:rows.length,unavailable,h2hChecked,h2hAvailable},fixtures:eligible};
 }
 function authenticatedRequest(key){
   return async path=>{
